@@ -57,39 +57,32 @@ def select_ingredient(ingredients_this_month=None):
     if submitted:
         ingredient_ids = [index for index, is_checked in enumerate(checkbox_states) if is_checked == True]
         aantal_ingredients_checked = len(ingredient_ids)
-        recipe_ids = []
         recipes = get_recipes_with_ingredient_ids(ingredient_ids)
-        st.write(recipes)
 
+        ingredient_ids_set = set(ingredient_ids)
         recipes_m_aantal_ingr = []
-        aantal_ingredients = aantal_ingredients_checked
-        logger.info(aantal_ingredients)
-        while aantal_ingredients > 0:
-            recipes_m_aantal_ingr[aantal_ingredients] = [i for i in recipes if len(i[7]) == aantal_ingredients]
-            aantal_ingredients -= 1
-            logger.info(aantal_ingredients)
 
-        for ingredient_id in ingredient_ids:
-            ingredient_naam = get_ingredient_naam(ingredient_id)
-            logger.info(ingredient_naam[0]['ingredient'])
-            #TODO1: zoek recepten waar alle ingredienten inzitten
+        # snelle manier om namen van ingredienten opte zoeken in ingredients
+        # onmiddellijk ingredient met ingredient_id te zoeken door ingredient_lookup.get(17)
+        ingredient_lookup = {item['ingredient_id']: item['ingredient'] for item in ingredients}
+
+        for recipe in recipes:
+            recipe_ingredients_ids = [i["ingredient_id"] for i in recipe["recepten_Recept_Ingredient"]]
+            aantal_ingredients_thisrecipe = len(ingredient_ids_set.intersection(recipe_ingredients_ids))
+            recipe["aantal_ingr"] = aantal_ingredients_thisrecipe
+            recipe["ingredienten"] = []
+            for i in recipe_ingredients_ids:
+                recipe["ingredienten"].append(ingredient_lookup.get(i))
+            recipes_m_aantal_ingr.append(recipe)
+
+        recipes_m_aantal_ingr.sort(key=lambda r: r["aantal_ingr"], reverse=True)
 
 
 
-            #TODO2: zoek per ingredient recepten en sluit recepten die al genoemd zijn uit
-        #
-        # recipe_ids_uniek = []
-        # for i in recipe_ids:
-        #     for j in i:
-        #         if j not in recipe_ids_uniek:
-        #             recipe_ids_uniek.append(j)
-        # for recipe_id in recipe_ids_uniek:
-        #     query = "SELECT recept_id, Naam, Beschrijving, Bron, Gemaakt, Locatie FROM recepten WHERE recept_id = %s"
-        #     recipe_details = run_query(query, (recipe_id,))
-        #     st.session_state.recipe_details = recipe_details
+    for recipe in recipes_m_aantal_ingr:
+        st.write(f"{recipe["recept_id"]} - {recipe["Naam"]}: {recipe["aantal_ingr"]} / {aantal_ingredients_checked} ingredienten {recipe["ingredienten"]}")
 
-    # als submit van de ingredientenlijst éénmaal is aangeklikt, dan bestaat st.session_state_recipe_details met de recepten die overeenkomen met de ingredienten
-    # hier wordt in 4 kolommen: recepten - toevoegen - weghalen - welke recepten zijn al geselecteerd getoond
+
     if 'recipe_details' in st.session_state:
         col1, col2, col3, col4 = st.columns(4)
         col1.write(st.session_state.recipe_details[0][1])
@@ -103,3 +96,5 @@ def select_ingredient(ingredients_this_month=None):
 
 if __name__ == "__main__":
     select_ingredient(ingredients_this_month=None)
+
+

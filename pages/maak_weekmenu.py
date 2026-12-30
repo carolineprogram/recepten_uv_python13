@@ -29,7 +29,7 @@ def vind_ingredients_seizoen():
     elif today_month + closest_month == 13:
         extra_month = 1
     ingredients_thismonth = get_all_ingredients_in_month(today_month)
-    ingredients_extramonth = get_all_ingredients_in_month(extra_month)
+    ingredients_extramonth = (get_all_ingredients_in_month(extra_month))
     ingredients_extra = [item for item in ingredients_extramonth if item not in ingredients_thismonth]
     ingredient_all = ingredients_thismonth + ingredients_extra
     return ingredient_all
@@ -39,6 +39,7 @@ def random_choice(d):
     random_key = random.choice(keys)
     return random_key, d[random_key]
 
+@logger.catch()
 def maak_weekmenu():
     valid_recipe_names = []
     recipe_ingredient_map = {}

@@ -7,7 +7,7 @@ Hier kan je terecht komen
 #This file contains the form to select recipes.
 import streamlit as st
 import pandas as pd
-from utils import get_recipe_w_recipe_id, get_ingredients, get_types_w_recipe_id
+from utils import get_recipe_w_recipe_id, get_ingredients, get_types_w_recipe_id, get_all_receptbron
 from form_snippets import select_recipe
 from loguru import logger
 
@@ -25,7 +25,19 @@ def recipe_info_form(recept_id):
     recipe_data = get_recipe_w_recipe_id(recept_id)
     recipe_id = recept_id
 
-    df = pd.DataFrame(recipe_data.data)
+    recept = recipe_data.data
+    #als er maar 1 record is van dict naar list
+    if isinstance(recept, dict): recept = [recept]
+
+    receptbronnen = get_all_receptbron().data
+    # we willen [{...}, {...}] omvormen naar [key: value, key: value]
+    bron_lookup = {item["bron_id"]: item["bron"].strip() for item in receptbronnen}
+    for rc in recept:
+        if rc["Bron"] is not None:
+            rc["Bron"] = bron_lookup.get(rc["Bron"], rc["Bron"])
+
+    df = pd.DataFrame(recept)
+
     st.title(df["Naam"].iloc[0]) #df["Naam"] is een serie, als je enkel df["Naam"] vraagt dan krijg je index en dtype erbij
     st.markdown(df.to_markdown(index=False), unsafe_allow_html=True)
 

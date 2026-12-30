@@ -63,14 +63,23 @@ def get_all_recipe_names():
     """
     return run_query("select", "recepten_Recepten", ["recept_id", "Naam"], order="Naam")
 
+@logger.catch()
 def get_recipes_with_ingredient_ids(ingredient_ids):
-    ingredients = (','.join(map(str, ingredient_ids)))
-    select_query = f'SELECT rec.*, RI.ingredient_id FROM "recepten_Recepten" as rec LEFT JOIN "recepten_Recept_Ingredient" as RI ON rec.recept_id = RI.recept_id WHERE RI.ingredient_id IN ({ingredients})'
-    cursor = get_psycopg2_connection()
-    cursor.execute(select_query)
-    recipes = cursor.fetchall()
-
-    return bundel_tuple_op_eerste_veld(recipes)
+    ingredients = f"in.({','.join(map(str, ingredient_ids))})"
+    recipes = run_query(
+        query="select",
+        table="recepten_Recepten",
+        data=["*", "recepten_Recept_Ingredient!inner(ingredient_id)"],
+        in_table_in_record="recepten_Recept_Ingredient. ingredient_id",
+        in_= ingredient_ids
+    ).data
+    #SELECT recepten_Recepten.*, recepten_Recept_Ingredient.ingredient_id
+    #FROM recepten_Recepten
+    #INNER JOIN recepten_Recept_Ingredient
+    #ON recepten_Recepten.id = recepten_Recept_Ingredient.recept_id
+    #WHERE recepten_Recept_Ingredient.ingredient_id IN (ingredients);
+    return recipes
+    #return bundel_tuple_op_eerste_veld(recipes)
 
 def get_recipes_w_bron_id(bron_id):
     return run_query("select", "recepten_Recepten", ["*"], where = {"Bron": bron_id})
@@ -168,30 +177,16 @@ def get_all_ingredients():
     """
     return run_query("select", "recepten_Ingredient", "*").data
 
-@logger.catch()
 def get_all_ingredients_in_month(month):
-    """
-    SELECT t1.ingredient_id, t1.ingredient, t1.type FROM recepten_IngredientBeschikbaar as t2 INNER JOIN recepten_Ingredient as t1
-    ON t1.ingredient_id = t2.ingredient_id WHERE t2.maand = month ORDER BY t1.ingredient"
-    """
-    select_query = f'''
-        SELECT t1.* FROM "recepten_IngredientBeschikbaar" as t2 
-        INNER JOIN "recepten_Ingredient" as t1 
-        ON t1.ingredient_id = t2.ingredient_id 
-        WHERE t2.maand ={month} 
-        ORDER BY t1.ingredient
-    '''
-        
-    cursor = get_psycopg2_connection()
-    cursor.execute(select_query)
-    recipes_i_tuple = cursor.fetchall()
-    # Get column names from cursor.description
-    columns = [desc[0] for desc in cursor.description]
+    ingredients = run_query(
+        query="select",
+        table="recepten_IngredientBeschikbaar",
+        data=["recepten_Ingredient!inner(*)"],
+        where={"maand": month},
+        order="recepten_Ingredient(ingredient)").data
 
-    # Convert each row to a dictionary
-    recipes = [dict(zip(columns, row)) for row in recipes_i_tuple]
-
-    return recipes
+    # To flatten it back to match your original SQL `SELECT t1.*`:
+    return [row["recepten_Ingredient"] for row in ingredients]
 
 def get_ingredient_id(ingredient_naam):
     """

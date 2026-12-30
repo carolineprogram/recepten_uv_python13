@@ -67,7 +67,7 @@ def fill_in_recipe(form_key, button_label, recipe_id, recipe_name, beschrijving,
         #Vul types aan in checkboxes in 3 kolommen
         st.html('<h3><strong>Vul types aan</h3></strong>')
 
-        types = get_all_types().data
+        types = get_all_types()
         if recipe_id:
             types_in_db = get_types_w_recipe_id(recipe_id) #resultaat is list met lists[type_id, type_naam] voor bepaald recept
         else:
